@@ -1,0 +1,53 @@
+from datetime import date
+from typing import Optional
+
+from model.orderLine import OrderLine
+
+# Batches - Партии. Отдел закупок заказывает малые партии товаров. У каждой партии есть артикул, описание, шт.
+
+class Batch():
+    def __init__(self, ref: str, sku: str, qnt:int, eta: Optional[date]):
+        self.reference: str = ref
+        self.sku: str = sku
+        self._purchased_quantity: int = qnt
+        self.eta: date = eta
+        self._allocations = set()
+    
+    def allocate(self, line: OrderLine):
+        '''размещение заказа'''
+        if self.can_allocate(qnt = line.qnt):
+            self._allocations.add(line)
+
+    def can_allocate(self, line: OrderLine) -> bool:
+        return self.available_quantity>=line.qnt and self.sku==line.sku
+    
+    def deallocate(self, line: OrderLine):
+        if line in self._allocations:
+            self._allocations.remove(line)
+    
+    @property
+    def allocated_quantity(self) -> int:
+        return sum(line.qnt for line in self._allocations)
+    
+    @property
+    def available_quantity(self) -> int:
+        return self._purchased_quantity - self._allocated_quantity
+
+    def __eq__(self, other):
+        if not isinstance(other, Batch):
+            return False
+        
+        return other.reference == self.reference
+    
+    def __hash__(self):
+        return hash(self.reference)
+    
+    def __qt__(self, other):
+        ''''''
+        if self.eta is None:
+            return False
+    
+        if other.eta is None:
+            return True
+        
+        return self.eta > other.eta
