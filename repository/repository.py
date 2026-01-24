@@ -1,3 +1,4 @@
+import abc
 from model import model
 
 class AbstractRepository(abc.ABC):

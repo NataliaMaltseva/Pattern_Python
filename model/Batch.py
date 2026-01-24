@@ -23,7 +23,8 @@ class Batch():
     
     def deallocate(self, line: OrderLine):
         if line in self._allocations:
-            self._allocations.remove(line)
+            # удаляем заказ из списка
+            self._allocations.remove(line)            
     
     @property
     def allocated_quantity(self) -> int:
@@ -31,7 +32,11 @@ class Batch():
     
     @property
     def available_quantity(self) -> int:
-        return self._purchased_quantity - self._allocated_quantity
+        return self._purchased_quantity - self.allocated_quantity
+    
+    @property
+    def available_allocations(self) -> set:
+        return self._allocations
 
     def __eq__(self, other):
         if not isinstance(other, Batch):

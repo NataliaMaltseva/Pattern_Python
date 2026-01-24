@@ -99,6 +99,18 @@ def test_api_returns_allocation(add_stock):
     assert r.status_code == 201
     assert r.json()['batchref'] == earlybatch
 
+@pytest.mark.usefixtures("postgres_db")
+@pytest.mark.usefixtures("restart_api")
+def test_deallocate():
+    sku, order1, order2 = random_sku(), random_orderid(), random_orderid()
+    batch = random_batchref()
+    post_to_add_batch(batch, sku, 100, '2011-01-02')
+    url = config.get_api_url()
+    r = requests.post(
+        f"{url}/allocate", json = {"orderid":order1, "sku":sku, "qty":100}
+    )
+    assert r.json()["batchid"] == batch
+
 def random_sku(name=""):
     return f"sku-{name}-{random_suffix()}"
 
