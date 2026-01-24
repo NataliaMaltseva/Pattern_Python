@@ -6,6 +6,7 @@ import config
 from model import model
 from repository import orm
 from repository import repository
+import services
 
 orm.start_mappers()
 get_session = sessionmaker(bind = create_engine(config.get_postgres_uri()))
@@ -14,13 +15,15 @@ app = Flask(__name__)
 @app.route("/allocate", method = ["POST"])
 def allocate_endpoint():
     session = get_session()
-    batches = repository.SqlAlchemyRepository(session).list()
+    repo = repository.SqlAlchemyRepository(session)
     line = model.OrderLine(
         request.json['orderid'],
         request.json['sku'],
         request.json['qty']
     )
-
-    batchref = model.allocate(line, batches)
-
-    return jsonify({'batchref': batches}), 201
+    try:
+        batchref = services.allocate(line, repo, session)
+    except (model.OutOfStock, services.InvalidSku) as e:
+        return jsonify({'message': str(e)}), 400
+    
+    return jsonify({'batchref': batchref}), 201
