@@ -1,9 +1,10 @@
 import pytest
-
-from model.Batch import Batch
-from model.orderLine import OrderLine
-from src.allocation.domain.model import allocate, OutOfStock
 from datetime import date, timedelta
+
+from allocation.domain.orderLine import OrderLine
+from allocation.domain.Batch import Batch
+from allocation.domain.model import allocate, OutOfStock
+
 
 today = date.today()
 tomorrow = today + timedelta(days=1)
@@ -49,4 +50,4 @@ def test_raises_out_of_stock_exception_if_cannot_allocate():
     allocate(OrderLine(orderId='order1', sku="SMALL-FORK", qnt = 10), batches=[batch])
 
     with pytest.raises(OutOfStock, match = "SMALL-FORK"):
-        allocate(OrderLine(orderId = "order_2", sku="SMALL-FORK", 1), batches=[batch])
+        allocate(OrderLine(orderId = "order_2", sku="SMALL-FORK", qnt=1), batches=[batch])

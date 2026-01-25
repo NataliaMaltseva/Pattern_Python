@@ -1,5 +1,5 @@
-from model.orderLine import OrderLine
-from model.Batch import Batch
+from allocation.domain.orderLine import OrderLine
+from allocation.domain.Batch import Batch
 
 class OutOfStock(Exception):
     pass

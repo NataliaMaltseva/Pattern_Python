@@ -1,9 +1,10 @@
 from datetime import date
 from typing import Optional
 
-from model.orderLine import OrderLine
+from allocation.domain.orderLine import OrderLine
 
-# Batches - Партии. Отдел закупок заказывает малые партии товаров. У каждой партии есть артикул, описание, шт.
+# Batches - Партии. Отдел закупок заказывает малые партии товаров. 
+# У каждой партии есть артикул, описание, шт.
 
 class Batch():
     def __init__(self, ref: str, sku: str, qnt:int, eta: Optional[date]):
@@ -15,7 +16,7 @@ class Batch():
     
     def allocate(self, line: OrderLine):
         '''размещение заказа'''
-        if self.can_allocate(qnt = line.qnt):
+        if self.can_allocate(line):
             self._allocations.add(line)
 
     def can_allocate(self, line: OrderLine) -> bool:
@@ -47,8 +48,8 @@ class Batch():
     def __hash__(self):
         return hash(self.reference)
     
-    def __qt__(self, other):
-        ''''''
+    def __gt__(self, other):
+        ''' для оператора больше >'''
         if self.eta is None:
             return False
     

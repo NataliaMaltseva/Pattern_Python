@@ -1,7 +1,8 @@
 import pytest
-from src.allocation.adapters import repository
-from src.allocation.domain import model
-import src.allocation.service_layer.services as services
+
+from allocation.adapters import repository
+from allocation.domain import model
+import allocation.service_layer.services as services
 
 class FakeRepository(repository.AbstractRepository):
     def __init__(self, batches):
@@ -17,7 +18,7 @@ class FakeRepository(repository.AbstractRepository):
         return list(self._batches)
 
 def test_returns_allocation():
-    line = model.Orderline("o1", "COMPLICATED-LAMP", 10)
+    line = model.OrderLine("o1", "COMPLICATED-LAMP", 10)
     batch = model.Batch("b1", "COMPLICATED-LAMP", 100, eta = None)
     repo = FakeRepository([batch])
     result = services.allocate(line,repo, FakeSession())
@@ -42,7 +43,7 @@ def test_commits():
 
 def test_deallocate_decrements_available_quantity():
     '''проверка правильности количества товара в партии при отмене заказа'''
-    repo, session = FakeRepository(), FakeSession()
+    repo, session = FakeRepository([]), FakeSession()
     services.add_batch("b1", "BLUE-PLINT", 100, None, repo, session)
     line = model.OrderLine("o1", "BLUE-PLINT", 10)
     services.allocate(line=line, repo=repo, session=session)
@@ -53,7 +54,7 @@ def test_deallocate_decrements_available_quantity():
 
 def test_deallocate_decrements_correct_line():
     '''проверка правильного артикула который уменьшаем'''
-    repo, session = FakeRepository(), FakeSession()
+    repo, session = FakeRepository([]), FakeSession()
     # партия
     services.add_batch("b1", "BLUE-PLINT", 100, None, repo, session)
     # заказ
@@ -69,14 +70,14 @@ def test_deallocate_decrements_correct_line():
 
 def test_trying_to_deallocate_unallocated():
     '''проверяем попытку удалить заказ которого нет в партии'''
-    repo, session = FakeRepository(), FakeSession()
+    repo, session = FakeRepository([]), FakeSession()
     # партия
     services.add_batch("b2", "BLUE-MIRROR", 100, None, repo, session)
     line = model.OrderLine("o2", "BLUE-LAMP", 10)
     services.deallocate(line, repo, session)
 
-class FakeSession():
+class FakeSession:
     committed = False
 
     def commit(self):
-        self.commited = True
+        self.committed = True
