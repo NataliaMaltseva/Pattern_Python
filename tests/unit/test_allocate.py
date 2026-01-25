@@ -2,7 +2,7 @@ import pytest
 
 from model.Batch import Batch
 from model.orderLine import OrderLine
-from model.model import allocate, OutOfStock
+from src.allocation.domain.model import allocate, OutOfStock
 from datetime import date, timedelta
 
 today = date.today()

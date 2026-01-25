@@ -1,6 +1,6 @@
 from model.orderLine import OrderLine
-from repository.repository import AbstractRepository
-from model import model
+from src.allocation.adapters.repository import AbstractRepository
+from src.allocation.domain import model
 from model.Batch import Batch
 
 class InvalidSku(Exception):

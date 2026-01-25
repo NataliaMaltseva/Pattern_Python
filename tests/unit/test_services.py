@@ -1,7 +1,7 @@
 import pytest
-from repository import repository
-from model import model
-import services
+from src.allocation.adapters import repository
+from src.allocation.domain import model
+import src.allocation.service_layer.services as services
 
 class FakeRepository(repository.AbstractRepository):
     def __init__(self, batches):

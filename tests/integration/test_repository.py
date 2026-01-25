@@ -1,6 +1,6 @@
 from model.Batch import Batch
 from model.orderLine import OrderLine
-from repository import *
+import repository
 
 def test_repository_can_save_a_batch(session):
     '''тестируем репозиторий на сохранение объекта'''
@@ -40,7 +40,7 @@ def insert_batch(session, batch_id):
         'SELECT reference FROM batch WHERE reference=:batch_id',
         dict(batch_id=batch_id)
     )
-    return orderline_id
+    return batch_id
 
 def test_repository_can_retrieve_a_batch_with_allocation(session):
     '''тест на извлечения сложного объекта'''

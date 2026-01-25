@@ -1,5 +1,5 @@
 import abc
-from model import model
+from src.allocation.domain import model
 
 class AbstractRepository(abc.ABC):
     @abc.abstractmethod

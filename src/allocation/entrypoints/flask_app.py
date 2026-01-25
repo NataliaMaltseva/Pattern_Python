@@ -3,10 +3,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import config
-from model import model
-from repository import orm
-from repository import repository
-import services
+from src.allocation.domain import model
+from src.allocation.adapters import orm
+from src.allocation.adapters import repository
+import src.allocation.service_layer.services as services
 
 orm.start_mappers()
 get_session = sessionmaker(bind = create_engine(config.get_postgres_uri()))
