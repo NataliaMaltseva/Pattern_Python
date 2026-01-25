@@ -1,6 +1,8 @@
 from datetime import date
-from model.Batch import Batch
-from model.orderLine import OrderLine
+from allocation.domain import model
+from allocation.domain.Batch import Batch
+from allocation.domain.orderLine import OrderLine
+
 
 def make_batch_and_line(sku: str, batch_qnt: int, line_qnt: int) -> tuple:
     return (
@@ -13,31 +15,31 @@ def test_allocation_to_a_batch_reduces_the_avalaible_quantity():
     batch, line = make_batch_and_line(sku="Small-Table", batch_qnt=20, line_qnt=2)
 
     batch.allocate(line)
-    assert batch.avalaible_qnt == 18
+    assert batch.available_quantity == 18
 
 def test_can_allocate_if_available_greater_than_required():
     batch, line = make_batch_and_line(sku="Small-Table", batch_qnt=20, line_qnt=18)
 
     batch.allocate(line=line)
-    assert batch.avalaible_qnt == 2
+    assert batch.available_quantity == 2
 
 def test_cannot_allocate_if_available_smaller_than_required():
     batch, line = make_batch_and_line(sku="Small-Table", batch_qnt=20, line_qnt=21)
 
     batch.allocate(line=line)
-    assert batch.avalaible_qnt == 20
+    assert batch.available_quantity == 20
 
 def test_can_allocate_if_available_equal_to_required():
     batch, line = make_batch_and_line(sku="Small-Table", batch_qnt=20, line_qnt=20)
 
     batch.allocate(line=line)
-    assert batch.avalaible_qnt == 0
+    assert batch.available_quantity == 0
 
 def test_cannot_allocate_if_sku_is_different():
-    batch = Batch(ref = "batch-001", sku = "UNCOMFORTABLE-CHAIR", qnt=100, eta = date.today()),
+    batch_1 = Batch(ref = "batch-001", sku = "UNCOMFORTABLE-CHAIR", qnt=100, eta = date.today())
     different_sku_line = OrderLine(orderId='order-ref', sku = "EXPENSIVE-TOASTER", qnt = 10)
-
-    assert batch.can_allocate(different_sku_line) is False
+    
+    assert batch_1.can_allocate(different_sku_line) is False
 
 def test_can_only_deallocate_allocated_lines():
     batch, unallocated_line = make_batch_and_line(sku="DECORATIVE-TRINKET", 
