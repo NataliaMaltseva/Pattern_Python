@@ -13,7 +13,7 @@ def is_valid_sku(sku, batches):
 def is_order_in_batches(line, batches):
     '''проверка есть ли заказ в списках'''
     return line in {b.available_allocations for b in batches}
-        
+
 def allocate(line: OrderLine, repo: AbstractRepository, session) -> str:
     '''заказ размещен'''
     batches = repo.list()
