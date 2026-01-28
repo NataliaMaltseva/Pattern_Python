@@ -1,11 +1,73 @@
-from allocation.domain.orderLine import OrderLine
-from allocation.domain.Batch import Batch
+from dataclasses import dataclass
+from datetime import date
+from typing import Optional
 
 class OutOfStock(Exception):
     pass
 
+@dataclass(unsafe_hash=True)
+class OrderLine:
+    orderid: str
+    sku: str
+    qty: int
+
+# Batches - Партии. Отдел закупок заказывает малые партии товаров. 
+# У каждой партии есть артикул, описание, шт.
+class Batch():
+    def __init__(self, ref: str, sku: str, qty: int, eta: Optional[date]):
+        self.reference: str = ref
+        self.sku: str = sku
+        self._purchased_quantity: int = qty
+        self.eta: date = eta
+        self._allocations = set()
+    
+    def allocate(self, line: OrderLine):
+        '''размещение заказа'''
+        if self.can_allocate(line):
+            self._allocations.add(line)
+
+    def can_allocate(self, line: OrderLine) -> bool:
+        return self.available_quantity>=line.qty and self.sku==line.sku
+    
+    def deallocate(self, line: OrderLine):
+        if line in self._allocations:
+            # удаляем заказ из списка
+            self._allocations.remove(line)            
+    
+    @property
+    def allocated_quantity(self) -> int:
+        return sum(line.qnt for line in self._allocations)
+    
+    @property
+    def available_quantity(self) -> int:
+        return self._purchased_quantity - self.allocated_quantity
+    
+    @property
+    def available_allocations(self) -> set:
+        return self._allocations
+
+    def __eq__(self, other):
+        if not isinstance(other, Batch):
+            return False        
+        return other.reference == self.reference
+    
+    def __hash__(self):
+        return hash(self.reference)
+    
+    def __gt__(self, other):
+        ''' для оператора больше >'''
+        if self.eta is None:
+            return False
+    
+        if other.eta is None:
+            return True
+        
+        return self.eta > other.eta
+
+
 # служба предметной области
-def allocate(line: OrderLine, batches: list[Batch]) -> str:
+def allocate(line: OrderLine, 
+             batches: list[Batch]) -> str:
     '''размещение заказа'''
     try:
         batch = next(b for b in sorted(batches) if b.can_allocate(line))
@@ -14,7 +76,8 @@ def allocate(line: OrderLine, batches: list[Batch]) -> str:
     except StopIteration:
         raise OutOfStock(f"Out of stock for sku {line.sku}")
 
-def deallocate(line: OrderLine, batches: list[Batch]) -> str:
+def deallocate(line: OrderLine, 
+               batches: list[Batch]) -> str:
     '''удаляем заказ из партии'''
     try:
         batch = next(b for b in sorted(batches) if line in b.available_allocations)

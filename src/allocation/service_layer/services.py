@@ -1,7 +1,10 @@
-from allocation.domain.orderLine import OrderLine
-from allocation.adapters.repository import AbstractRepository
+from datetime import date
+from typing import Optional
+
 from allocation.domain import model
-from allocation.domain.Batch import Batch
+from allocation.domain.model import Batch, OrderLine
+from allocation.service_layer import unit_of_work
+
 
 class InvalidSku(Exception):
     pass
@@ -14,32 +17,43 @@ def is_order_in_batches(line, batches):
     '''проверка есть ли заказ в списках'''
     return line in {b.available_allocations for b in batches}
 
-def allocate(line: OrderLine, repo: AbstractRepository, session) -> str:
-    '''заказ размещен'''
-    batches = repo.list()
-    if not is_valid_sku(line.sku, batches):
-        raise InvalidSku(f'Недопустимый артикул {line.sku}')
-    
-    batchref = model.allocate(line, batches)
-    session.commit()
-
-    return batchref
-
-def add_batch(batchref, sku, quantity, eta, repo, session):
+def add_batch(batchref: str, 
+              sku: str, 
+              quantity: int, 
+              eta: Optional[date], 
+              uow):
     '''добавление партии в БД'''
-    batch = Batch(ref=batchref, sku=sku, qnt=quantity, eta=eta)
-    
-    repo.add(batch)
-    session.commit()
+    with uow:
+        uow.batches.add(Batch(batchref, sku, quantity, eta))
+        uow.commit()
 
     return batchref
 
-def deallocate(line: OrderLine, repo: AbstractRepository, session) -> str:
+def allocate(orderid:str, 
+             sku: str,
+             qty: int,
+             uow: unit_of_work.AbstractUnitOfWork) -> str:
+    '''заказ размещен'''
+    line = OrderLine(orderid=orderid, sku = sku, qty = qty)
+    with uow:
+        batches = uow.batches.list()
+        if not is_valid_sku(sku=sku, batches=batches):
+            raise InvalidSku(f"Invalid sku {line.sku}")
+        batchref = model.allocate(line=line, batches=batches)
+        uow.commit()            
+
+def deallocate(orderid:str,
+               sku: str,
+               qty: int,
+               uow: unit_of_work.AbstractUnitOfWork) -> str:
     '''заказ отменен'''
-    batches = repo.list()#список партий
-    
-    batchref = model.deallocate(line, batches)
-    session.commit()
+    line = OrderLine(orderid=orderid,
+                     sku=sku,
+                     qty=qty)
+    with uow:
+        batches = uow.batches.list()#список партий
+        batchref = model.deallocate(line, batches)
+        uow.commit()
 
     return batchref
     

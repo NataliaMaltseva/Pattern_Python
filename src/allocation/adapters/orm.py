@@ -1,18 +1,51 @@
-from sqlalchemy import Column, ForeignKey, Integer, String
+from sqlalchemy import Column, ForeignKey, Integer, String, MetaData, Table, Date
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, mapper
 
-Base = declarative_base()
+from allocation.domain import model
 
-class Order(Base):
-    id = Column(Integer, primary_key=True)
+# контейнер который содержит все таблицы, схемы и тд БД
+metadata = MetaData()
 
-class OrdeLine(Base):
-    id = Column(Integer, primary_key=True)
-    sku = Column(String(250))
-    qty = Integer(String(250))
-    order_id = Column(Integer, ForeignKey('order.id'))
-    order = relationship(Order)
+order_lines = Table(
+    "order_lines",
+    metadata,
+    Column("id", Integer, primary_key = True, autoincrement = True), 
+    Column("sku", String(255)),
+    Column("qty",Integer, nullable=False),
+    Column("orderid",String(255))
+)
 
-class Allocation(Base):
-    pass
+batches = Table(
+    "batches",
+    metadata,
+    Column("id", Integer, primary_key = True, autoincrement = True),
+    Column("reference", String(255)),
+    Column("sku", String(255)),
+    Column("_purchased_quantity", Integer, nullable = False),
+    Column("eta", Date, nullable = True)
+)
+
+allocations = Table(
+    "allocations",
+    metadata,
+    Column("id", Integer, primary_key = True, autoincrement = True),
+    Column("orderline_id", ForeignKey("order_lines.id")),
+    Column("batch_id", ForeignKey("batches.id"))
+)
+
+def start_mappers():
+    '''запускаем контейнеры'''
+    lines_mapper = mapper(model.OrderLine,order_lines)
+    mapper(
+        model.Batch,
+        batches,
+        properties = {
+            "_allocations":
+            relationship(
+                lines_mapper,
+                secondary = allocations,
+                collection_class = set
+            )
+        }
+    )
