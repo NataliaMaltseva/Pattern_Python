@@ -5,9 +5,13 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.Session import sessionmaker
 
 import config
+from allocation.adapters.repository import AbstractRepository
 
 # интерфейс для класса контекстного менеджера UoW
 class AbstractUnitOfWork(abc.ABC):
+    # параметр класса - список объектов партий товара
+    batches: AbstractRepository
+     
     def __enter__(self):
         pass
 
