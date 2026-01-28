@@ -5,7 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.Session import sessionmaker
 
 import config
-from allocation.adapters.repository import AbstractRepository
+from allocation.adapters.repository import AbstractRepository, SqlAlchemyRepository
 
 # интерфейс для класса контекстного менеджера UoW
 class AbstractUnitOfWork(abc.ABC):
@@ -37,7 +37,7 @@ DEFAULT_SESSION_FACTORY = sessionmaker(
 class SqlAlchemyUnitOfWork(AbstractUnitOfWork):
     def __init__(self, session_factory = DEFAULT_SESSION_FACTORY):
         self.session_factory = session_factory
-        self.batches = SqlAlchemyUnitOfWork(session_factory=self.session_factory)
+        
         super().__init__()
 
     def __exit__(self):
@@ -47,3 +47,6 @@ class SqlAlchemyUnitOfWork(AbstractUnitOfWork):
     
     def __enter__(self):
         super().__enter__()
+        self.session_factory = self.session_factory()
+        self.batches = SqlAlchemyRepository(session=self.session_factory)
+        
