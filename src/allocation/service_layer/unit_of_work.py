@@ -49,4 +49,9 @@ class SqlAlchemyUnitOfWork(AbstractUnitOfWork):
         super().__enter__()
         self.session_factory = self.session_factory()
         self.batches = SqlAlchemyRepository(session=self.session_factory)
-        
+    
+    def commit(self):
+        self.session.commit()
+    
+    def rollback(self):
+        self.session_factory.rollbalck()
