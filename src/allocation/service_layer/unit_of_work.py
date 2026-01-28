@@ -36,13 +36,14 @@ DEFAULT_SESSION_FACTORY = sessionmaker(
 
 class SqlAlchemyUnitOfWork(AbstractUnitOfWork):
     def __init__(self, session_factory = DEFAULT_SESSION_FACTORY):
-        self.session = session_factory
+        self.session_factory = session_factory
+        self.batches = SqlAlchemyUnitOfWork(session_factory=self.session_factory)
         super().__init__()
 
     def __exit__(self):
         # закрываем сессию при выходе
         self.session.close()
-        return super().__exit__()
+        super().__exit__()
     
     def __enter__(self):
-        return super().__enter__()
+        super().__enter__()
