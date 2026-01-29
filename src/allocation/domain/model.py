@@ -65,11 +65,11 @@ class Batch():
         return self.eta > other.eta
 
 class Product():
-    def __init__(self, sku: str, batches: list[Batch]):
+    def __init__(self, sku: str, batches: list[Batch], version_number: int = 0):
         self.sku: str = sku
         self.batches: list = batches
+        self.version_number: int = version_number
 
-    # служба предметной области
     def allocate(self, line: OrderLine) -> str:
         '''размещение заказа '''
         try:

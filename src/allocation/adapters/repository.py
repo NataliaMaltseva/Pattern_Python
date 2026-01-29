@@ -1,15 +1,18 @@
 import abc
 from allocation.domain import model
 
+
 class AbstractRepository(abc.ABC):
     @abc.abstractmethod
-    def add (self, batch: model.Batch):
+    def add(self, product: model.Product):
         raise NotImplementedError
     
     @abc.abstractmethod
-    def get(self, reference) -> model.Batch:
+    def get(self, sku) -> model.Product:
+        '''делаем выборку партий по артикулу товара'''
         raise NotImplementedError
-    
+
+
 class SqlAlchemyRepository(AbstractRepository):
     def __init__(self, session):
         self.session = session
@@ -17,8 +20,5 @@ class SqlAlchemyRepository(AbstractRepository):
     def add(self, batch):
         self.session.add(batch)
     
-    def get(self, reference):
-        return self.session.query(model.Batch).filter_by(reference=reference).one()
-
-    def list(self):
-        return self.session.query(model.Batch).all()
+    def get(self, sku: str):
+        return self.session.query(model.Product).filter_by(sku=sku)

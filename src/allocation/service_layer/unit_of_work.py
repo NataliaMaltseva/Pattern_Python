@@ -5,12 +5,13 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.session import Session
 
 from allocation import config
-from allocation.adapters.repository import AbstractRepository, SqlAlchemyRepository
+from allocation.adapters import repository
+
 
 # интерфейс для класса контекстного менеджера UoW
 class AbstractUnitOfWork(abc.ABC):
-    # параметр класса - список объектов партий товара
-    batches: AbstractRepository
+    # параметр класса - объект репозитория
+    products: repository.AbstractRepository
      
     def __enter__(self):
         return self
@@ -30,7 +31,9 @@ class AbstractUnitOfWork(abc.ABC):
     
 # сессия по-умолчанию
 DEFAULT_SESSION_FACTORY = sessionmaker(
-    bind = create_engine(config.get_postgres_uri())
+    bind = create_engine(
+        config.get_postgres_uri()
+        )
 )
 
 
@@ -45,7 +48,7 @@ class SqlAlchemyUnitOfWork(AbstractUnitOfWork):
     
     def __enter__(self):
         self.session = self.session_factory()
-        self.batches = SqlAlchemyRepository(session=self.session)
+        self.products = repository.SqlAlchemyRepository(session=self.session)
         return super().__enter__()
     
     def commit(self):

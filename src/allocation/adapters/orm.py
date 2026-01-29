@@ -26,6 +26,13 @@ batches = Table(
     Column("eta", Date, nullable = True)
 )
 
+products = Table(
+    "products",
+    metadata,
+    Column("sku",String(255),primary_key = True),
+    Column("version_number",Integer,nullable=False,server_default="0")
+)
+
 allocations = Table(
     "allocations",
     metadata,
@@ -37,9 +44,9 @@ allocations = Table(
 def start_mappers():
     '''запускаем контейнеры'''
     lines_mapper = mapper(model.OrderLine,order_lines)
-    mapper(
+    batches_mapper = mapper(
         model.Batch,
-        batches,
+        batches,    
         properties = {
             "_allocations":
             relationship(
@@ -49,3 +56,11 @@ def start_mappers():
             )
         }
     )
+    mapper(
+    model.Product,
+    products,
+    properties = {
+        "batches": relationship(batches_mapper)
+    },
+    )
+

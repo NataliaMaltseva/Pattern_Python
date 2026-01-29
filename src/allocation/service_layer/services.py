@@ -21,10 +21,17 @@ def add_batch(batchref: str,
               sku: str, 
               quantity: int, 
               eta: Optional[date], 
-              uow):
+              uow: unit_of_work.AbstractUnitOfWork):
     '''добавление партии в БД'''
     with uow:
-        uow.batches.add(Batch(batchref, sku, quantity, eta))
+        # получаем полностью все партии с указанным артикулом если они есть
+        product = uow.products.get(sku=sku)
+        # если такого товара нет
+        if product is None:
+            product = model.Product(sku = sku, batches = [])
+            # product - объект репозитория
+            uow.products.add(product)
+        product.batches.append(model.Batch(ref=batchref, sku=sku, qty = quantity, eta=eta))
         uow.commit()
 
     return batchref
@@ -36,11 +43,13 @@ def allocate(orderid:str,
     '''заказ размещен'''
     line = OrderLine(orderid=orderid, sku = sku, qty = qty)
     with uow:
-        batches = uow.batches.list()
-        if not is_valid_sku(sku=sku, batches=batches):
+        # получаем все партии с указанным товаром
+        products = uow.products.get(sku=line.sku)
+        if products is None:
             raise InvalidSku(f"Invalid sku {line.sku}")
-        batchref = model.allocate(line=line, batches=batches)
-        uow.commit()            
+        batchref = products.allocate(line=line)
+        uow.commit()
+    return batchref            
 
 def deallocate(orderid:str,
                sku: str,
@@ -51,10 +60,9 @@ def deallocate(orderid:str,
                      sku=sku,
                      qty=qty)
     with uow:
-        batches = uow.batches.list()#список партий
-        batchref = model.deallocate(line, batches)
+        products = uow.products.get(sku=line.sku)
+        if products is None:
+            raise InvalidSku(f"Invalid sku {line.sku}")
+        batchref = products.deallocate(line=line)
         uow.commit()
-
     return batchref
-    
-
