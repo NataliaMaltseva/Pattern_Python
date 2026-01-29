@@ -1,8 +1,8 @@
-import uuid
 import pytest
 import requests
 
 import config
+from random_refs import random_batchref, random_orderid, random_sku, random_suffix
 
 @pytest.mark.usefixtures('restart_api')
 def test_happy_path_returns_201_and_allocated_batch(add_stock):
@@ -110,15 +110,3 @@ def test_deallocate():
         f"{url}/allocate", json = {"orderid":order1, "sku":sku, "qty":100}
     )
     assert r.json()["batchid"] == batch
-
-def random_sku(name=""):
-    return f"sku-{name}-{random_suffix()}"
-
-def random_batchref(name=""):
-    return f"batch-{name}-{random_suffix()}"
-
-def random_orderid(name=""):
-    return f"order-{name}-{random_suffix()}"
-
-def random_suffix():
-    return uuid.uuid4().hex[:6]

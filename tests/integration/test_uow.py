@@ -1,10 +1,10 @@
+import threading
 import pytest
-
 from datetime import date
 import time
 import traceback
 from typing import Optional
-
+from random_refs import random_batchref, random_orderid, random_sku, random_suffix
 from allocation.service_layer import unit_of_work
 from allocation.domain import model
 
@@ -73,6 +73,7 @@ def test_rolls_back_on_error(session_factory):
     assert rows == []
 
 def try_to_allocate(orderid, sku, execptions):
+    '''time.sleep воспроизводит параллельное поведение'''
     line = model.OrderLine(orderid=orderid, sku=sku, qty=10)
     try:
         with unit_of_work.SqlAlchemyUnitOfWork() as uow:
@@ -83,3 +84,43 @@ def try_to_allocate(orderid, sku, execptions):
     except Exception as e:
         print(traceback.format_exc())
         execptions.append(e)
+
+def test_concurrent_updates_to_version_are_not_allowed(postgres_session_factory):
+    '''тест на параллельное поведение'''
+    sku, batch = random_sku(), random_batchref()
+    session = postgres_session_factory()
+    insert_batch(session=session, batch = batch, sku=sku, qty=100, eta=None, product_version=1)
+    session.commit()
+
+    order1, order2 = random_orderid(1), random_orderid(2)
+    exceptions = []
+    try_to_allocate_order1 = lambda: try_to_allocate(order1, sku=sku, execptions=exceptions)
+    try_to_allocate_order2 = lambda: try_to_allocate(order2, sku=sku, execptions=exceptions)
+
+    thread1 = threading.Thread(target=try_to_allocate_order1)
+    thread2 = threading.Thread(target=try_to_allocate_order2)
+    thread1.start()
+    thread2.start()
+    thread1.join()
+    thread2.join()
+
+    [[version]] = session.execute(
+        "SELECT version_number FROM products WHERE sku=:sku",
+        dict(sku=sku),
+    )
+
+    assert version==2
+    [exception] = exceptions
+    assert  'не получилось сериализовать доступ из-за параллельного обновления' in str(exception)
+
+    orders = list(session.execute(
+        "SELECT orderid FROM allocations" \
+        "JOIN batches ON allocations.batch_id = batches.id" \
+        "JOIN order_lines ON allocations.orderline_id = order_lines.id" \
+        "WHERE order_lines.sku =: sku ",
+        dict(sku=sku)    
+    ))
+
+    assert len(orders) == 1
+    with unit_of_work.SqlAlchemyUnitOfWork() as uow:
+        uow.session.execute('select 1')

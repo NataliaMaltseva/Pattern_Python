@@ -11,7 +11,6 @@ tomorrow = today + timedelta(days=1)
 later = tomorrow + timedelta(days=10)
 
 # тесты предметной области
-
 def test_prefers_current_stock_batches_to_shipments():
     '''тестируем службу предметной области'''
     in_stock_batch = Batch(ref="in-stock-batch", sku="Retro-clock", qnt=100, eta=None)
