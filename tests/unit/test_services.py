@@ -2,20 +2,34 @@ import pytest
 
 from allocation.adapters import repository
 from allocation.domain import model
-import allocation.service_layer.services as services
+from allocation.service_layer import services, unit_of_work
 
 class FakeRepository(repository.AbstractRepository):
-    def __init__(self, batches):
-        self._batches = set(batches)
+    def __init__(self, products):
+        self._products = set(products)
     
-    def add(self, batch):
-        self._batches.add(batch)
+    def add(self, product):
+        self._products.add(product)
     
-    def get(self, reference):
-        return next(b for b in self._batches if b.reference == reference)
+    def get(self, sku):
+        return next((p for p in self._products if p.sku == sku), None)
+
+class FakeUnitOfWork(unit_of_work.AbstractUnitOfWork):
+    def __init__(self):
+        self.products = FakeRepository([])
+        self.committed = False
     
-    def list(self):
-        return list(self._batches)
+    def commit(self):
+        self.committed = True
+    
+    def rollback(self):
+        pass
+
+class FakeSession:
+    committed = False
+
+    def commit(self):
+        self.committed = True
 
 def test_returns_allocation():
     line = model.OrderLine("o1", "COMPLICATED-LAMP", 10)
@@ -75,9 +89,3 @@ def test_trying_to_deallocate_unallocated():
     services.add_batch("b2", "BLUE-MIRROR", 100, None, repo, session)
     line = model.OrderLine("o2", "BLUE-LAMP", 10)
     services.deallocate(line, repo, session)
-
-class FakeSession:
-    committed = False
-
-    def commit(self):
-        self.committed = True

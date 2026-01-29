@@ -21,4 +21,4 @@ class SqlAlchemyRepository(AbstractRepository):
         self.session.add(batch)
     
     def get(self, sku: str):
-        return self.session.query(model.Product).filter_by(sku=sku)
+        return self.session.query(model.Product).filter_by(sku=sku).first()

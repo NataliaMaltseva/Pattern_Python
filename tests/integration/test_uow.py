@@ -40,7 +40,7 @@ def test_uow_can_retrieve_a_batch_and_allocate_to_it(session_factory):
 
     uow = unit_of_work.SqlAlchemyUnitOfWork(session_factory=session_factory)
     with uow:
-        batch = uow.batches.get(reference="batch1")
+        batch = uow.products.get(sku="HIPSTER-WORKBENCH")
         line = model.OrderLine(orderid="o1", sku="HIPSTER-WORKBENCH", qty = 10)
         batch.allocate(line=line)
         uow.commit()
