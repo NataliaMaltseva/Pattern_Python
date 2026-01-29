@@ -1,13 +1,20 @@
 import pytest
 
 from datetime import date
+import time
+import traceback
 from typing import Optional
 
 from allocation.service_layer import unit_of_work
 from allocation.domain import model
 
-def insert_batch(session, ref: str, sku: str, qty: int, eta: Optional[date]):
+def insert_batch(session, ref: str, sku: str, qty: int, eta: Optional[date], product_version = 1):
     '''вставить в session - batch'''
+    session.execute(
+        "INSERT INTO Products(sku, version_number)" \
+        "VALUES(:sku,:version_number)",
+        dict(sku=sku, version_number = product_version)
+    )
     session.execute(
         "INSERT INTO batches(reference, sku, _purchased_quantity, eta)" \
         "VALUES (:ref, :sku, :qty, :eta)",
@@ -64,3 +71,15 @@ def test_rolls_back_on_error(session_factory):
     new_session = session_factory()
     rows = list(new_session.execute("SELECT * FROM 'batches'"))
     assert rows == []
+
+def try_to_allocate(orderid, sku, execptions):
+    line = model.OrderLine(orderid=orderid, sku=sku, qty=10)
+    try:
+        with unit_of_work.SqlAlchemyUnitOfWork() as uow:
+            product = uow.products.get(sku=sku)
+            product.allocate(line)
+            time.sleep(0.2)
+            uow.commit()
+    except Exception as e:
+        print(traceback.format_exc())
+        execptions.append(e)
