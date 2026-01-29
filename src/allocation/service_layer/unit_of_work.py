@@ -32,8 +32,9 @@ class AbstractUnitOfWork(abc.ABC):
 # сессия по-умолчанию
 DEFAULT_SESSION_FACTORY = sessionmaker(
     bind = create_engine(
-        config.get_postgres_uri()
-        )
+        config.get_postgres_uri(),
+        isolation_level = "REPEATABLE_READ" #установка уровня изоляции
+        )        
 )
 
 
