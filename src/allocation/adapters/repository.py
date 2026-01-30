@@ -3,25 +3,26 @@ from allocation.domain import model
 
 
 class AbstractRepository(abc.ABC):
-    seen: list[model.Product] = []
+    def __init__(self):
+        self.seen = set()# список объектов Product
 
-    @abc.abstractmethod
     def add(self, product: model.Product):
         self.seen.append(product)
         self._add()
 
     @abc.abstractmethod
     def _add(self):
-        pass
+        raise NotImplementedError
     
-    @abc.abstractsmethod
-    def get(self, sku):
-        self._get(sku=sku)
+    def get(self, sku) -> model.Product:
+        product = self._get(sku)
+        if product:
+            self.seen.add(product)
 
     @abc.abstractmethod
     def _get(self, sku) -> model.Product:
         '''делаем выборку партий по артикулу товара'''
-        pass
+        raise NotImplementedError
 
 
 class SqlAlchemyRepository(AbstractRepository):

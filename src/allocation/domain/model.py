@@ -79,6 +79,7 @@ class Product():
             return batch.reference
         except StopIteration:
             self.events.append(events.OutOfStock(sku=line.sku))
+            return None
 
     def deallocate(self, line: OrderLine) -> str:
         '''удаляем заказ из партии'''
@@ -88,3 +89,4 @@ class Product():
             return batch.reference
         except StopIteration:
             self.events.append(events.OutOfStock(sku=line.sku))
+            return None

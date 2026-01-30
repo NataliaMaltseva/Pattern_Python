@@ -19,27 +19,25 @@ class AbstractUnitOfWork(abc.ABC):
     def __exit__(self, *args):
         self.rollback()
 
-    @classmethod
-    @abstractmethod
     def publish_method(self):
         for product in self.products.seen:
-            [messagebus.handlers(event) for event in product.events.pop()]
+            while product.events:
+                event = product.events.pop(0)
+                messagebus.handle(event=event)
 
-    @classmethod
-    @abstractmethod
-    def commit(self):
-        self.publish_events()
+    def commit(self):        
         self._commit()
+        self.publish_events()
 
     @classmethod
     @abstractmethod
     def _commit(self):
-        pass
+        raise NotImplementedError
     
     @classmethod
     @abstractmethod
     def rollback(self):
-        raise NotImplemented
+        raise NotImplementedError
     
 # сессия по-умолчанию
 DEFAULT_SESSION_FACTORY = sessionmaker(

@@ -5,5 +5,5 @@ class AbstractEvent(abc.ABC):
     pass
 
 @dataclass
-class OutOfStock:
+class OutOfStock(AbstractEvent):
     sku: str
