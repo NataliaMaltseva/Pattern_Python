@@ -6,7 +6,7 @@ from sqlalchemy.orm.session import Session
 
 from allocation import config
 from allocation.adapters import repository
-
+from allocation.service_layer import messagebus
 
 # интерфейс для класса контекстного менеджера UoW
 class AbstractUnitOfWork(abc.ABC):
@@ -21,8 +21,20 @@ class AbstractUnitOfWork(abc.ABC):
 
     @classmethod
     @abstractmethod
+    def publish_method(self):
+        for product in self.products.seen:
+            [messagebus.handlers(event) for event in product.events.pop()]
+
+    @classmethod
+    @abstractmethod
     def commit(self):
-        raise NotImplemented
+        self.publish_events()
+        self._commit()
+
+    @classmethod
+    @abstractmethod
+    def _commit(self):
+        pass
     
     @classmethod
     @abstractmethod
