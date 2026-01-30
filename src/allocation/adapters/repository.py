@@ -34,3 +34,21 @@ class SqlAlchemyRepository(AbstractRepository):
     
     def _get(self, sku: str):
         return self.session.query(model.Product).filter_by(sku=sku).first()
+
+class TrackingRepository:
+    seen: set[model.Product]
+
+    def __init__(self, repo: AbstractRepository):
+        self.seen = set() #type:Set(model.Product)
+        self.repo = repo
+    
+    def add(self, product: model.Product):
+        self._repo.add(product)
+        self.seen.add(product)
+
+    def get(self, sku) -> model.Product:
+        product = self._repo.get(sku)
+        if product:
+            self.seen.add(product)
+        return product
+
