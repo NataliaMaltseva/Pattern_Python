@@ -3,6 +3,8 @@ import pytest
 from allocation.adapters import repository
 from allocation.domain import model
 from allocation.service_layer import handlers, unit_of_work
+from allocation.service_layer import messagebus
+from allocation.domain import events
 
 class FakeRepository(repository.AbstractRepository):
     def __init__(self, products):
@@ -89,3 +91,28 @@ def test_trying_to_deallocate_unallocated():
     handlers.add_batch("b2", "BLUE-MIRROR", 100, None, repo, session)
     line = model.OrderLine("o2", "BLUE-LAMP", 10)
     handlers.deallocate(line, repo, session)
+
+class TestAddBatch:
+    def test_for_new_product(self):
+        uow = FakeUnitOfWork()
+        messagebus.handle(events.BatchCreated("b1", 
+                                              "CRUNCHY-ARMCHAIR", 
+                                              100,
+                                              None),
+                                              uow)
+        assert uow.products.get("CRUNCHY-ARMCHAIR") is not None
+        assert uow.committed
+
+class TestAllocate:
+    def test_returns_allocation(self):
+        uow = FakeUnitOfWork()
+        messagebus.handle(
+            events.BatchCreated("batch1", "COMPLICATED-LAMP", 100, None),
+            uow
+        )
+        result = messagebus.handle(
+            events.AllocationRequired("o1", "COMPLICATED-LAMP", 10),
+            uow
+        )
+        assert result=="batch1"
+        

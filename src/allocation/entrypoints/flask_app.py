@@ -6,6 +6,9 @@ import config
 from src.allocation.domain import model
 from src.allocation.adapters import orm
 from src.allocation.adapters import repository
+from allocation.domain import events
+from allocation.service_layer import messagebus, unit_of_work
+
 import allocation.service_layer.handlers as handlers
 
 orm.start_mappers()
@@ -16,14 +19,17 @@ app = Flask(__name__)
 def allocate_endpoint():
     session = get_session()
     repo = repository.SqlAlchemyRepository(session)
-    line = model.OrderLine(
-        request.json['orderid'],
-        request.json['sku'],
-        request.json['qty']
-    )
     try:
-        batchref = handlers.allocate(line, repo, session)
-    except (model.OutOfStock, handlers.InvalidSku) as e:
+        # создаем экземпляр события
+        event = events.AllocationRequired(
+            request.json["orderid"], request.json["sku"],
+            request.json["qty"]
+        )
+        # передаем его в шину сообщений
+        results = messagebus.handle(event,
+                                    unit_of_work.SqlAlchemyUnitOfWork())
+        batchref = results.pop(0)
+    except handlers.InvalidSku as e:
         return jsonify({'message': str(e)}), 400
     
     return jsonify({'batchref': batchref}), 201
