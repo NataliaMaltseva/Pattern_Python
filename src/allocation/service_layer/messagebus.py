@@ -30,5 +30,7 @@ HANDLERS = {
     events.OutOfStock: [send_out_of_stock_handler],
     events.AllocationRequired: [handlers.allocate],
     events.DeallocationRequired: [handlers.deallocate],
-    events.BatchCreated: [handlers.add_batch]    
+    events.BatchCreated: [handlers.add_batch],
+    events.OutOfStock: [handlers.send_out_of_stock_notification],
+    events.BatchQuantityChanged: [handlers.change_batch_quantity]    
 }
