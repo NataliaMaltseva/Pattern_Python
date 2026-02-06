@@ -4,6 +4,8 @@ from typing import Optional
 from allocation.domain import model
 from allocation.domain.model import Batch, OrderLine
 from allocation.service_layer import unit_of_work
+from allocation.domain import events
+from allocation.adapters import email
 
 
 class InvalidSku(Exception):
@@ -17,31 +19,29 @@ def is_order_in_batches(line, batches):
     '''проверка есть ли заказ в списках'''
     return line in {b.available_allocations for b in batches}
 
-def add_batch(batchref: str, 
-              sku: str, 
-              quantity: int, 
-              eta: Optional[date], 
+def add_batch(event: events.BatchCreated,
               uow: unit_of_work.AbstractUnitOfWork):
     '''добавление партии в БД'''
     with uow:
         # получаем полностью все партии с указанным артикулом если они есть
-        product = uow.products.get(sku=sku)
+        product = uow.products.get(sku=event.sku)
         # если такого товара нет
         if product is None:
-            product = model.Product(sku = sku, batches = [])
+            product = model.Product(sku = event.sku, batches = [])
             # product - объект репозитория
             uow.products.add(product)
-        product.batches.append(model.Batch(ref=batchref, sku=sku, qty = quantity, eta=eta))
+        product.batches.append(model.Batch(ref=event.batchref, 
+                                           sku=event.sku, 
+                                           qty = event.quantity, 
+                                           eta=event.eta))
         uow.commit()
 
-    return batchref
+    return event.batchref
 
-def allocate(orderid:str, 
-             sku: str,
-             qty: int,
+def allocate(event: events.AllocationRequired,#датакласс события содержит все необходимые поля
              uow: unit_of_work.AbstractUnitOfWork) -> str:
     '''заказ размещен'''
-    line = OrderLine(orderid=orderid, sku = sku, qty = qty)
+    line = OrderLine(orderid=event.orderid, sku = event.sku, qty = event.qty)
     with uow:
         # получаем все партии с указанным товаром
         products = uow.products.get(sku=line.sku)
@@ -51,14 +51,12 @@ def allocate(orderid:str,
         uow.commit()
     return batchref            
 
-def deallocate(orderid:str,
-               sku: str,
-               qty: int,
+def deallocate(event: events.DeallocationRequired,
                uow: unit_of_work.AbstractUnitOfWork) -> str:
     '''заказ отменен'''
-    line = OrderLine(orderid=orderid,
-                     sku=sku,
-                     qty=qty)
+    line = OrderLine(orderid=event.orderid,
+                     sku=event.sku,
+                     qty=event.qty)
     with uow:
         products = uow.products.get(sku=line.sku)
         if products is None:
@@ -66,3 +64,9 @@ def deallocate(orderid:str,
         batchref = products.deallocate(line=line)
         uow.commit()
     return batchref
+
+def send_out_of_stock_notification(
+        event: events.OutOfStock, uow: unit_of_work.AbstractUnitOfWork
+):
+    email.send("send@made.com",
+               f"Артикул {event.sku} нет в наличии")

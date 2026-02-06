@@ -6,7 +6,7 @@ import config
 from src.allocation.domain import model
 from src.allocation.adapters import orm
 from src.allocation.adapters import repository
-import src.allocation.service_layer.services as services
+import allocation.service_layer.handlers as handlers
 
 orm.start_mappers()
 get_session = sessionmaker(bind = create_engine(config.get_postgres_uri()))
@@ -22,8 +22,8 @@ def allocate_endpoint():
         request.json['qty']
     )
     try:
-        batchref = services.allocate(line, repo, session)
-    except (model.OutOfStock, services.InvalidSku) as e:
+        batchref = handlers.allocate(line, repo, session)
+    except (model.OutOfStock, handlers.InvalidSku) as e:
         return jsonify({'message': str(e)}), 400
     
     return jsonify({'batchref': batchref}), 201
@@ -38,8 +38,8 @@ def deallocate_endpoint():
         request.json['qty']
     )
     try:
-        batchref = services.deallocate(line, repo, session)
-    except (model.OutOfStock, services.InvalidSku) as e:
+        batchref = handlers.deallocate(line, repo, session)
+    except (model.OutOfStock, handlers.InvalidSku) as e:
         return jsonify({'message': str(e)}), 400
     
     return jsonify({'batchref': batchref}), 201

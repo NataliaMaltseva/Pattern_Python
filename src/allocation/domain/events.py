@@ -1,9 +1,31 @@
 import abc
+from typing import Optional
+from datetime import date
 from dataclasses import dataclass
 
-class AbstractEvent(abc.ABC):
+class Event(abc.ABC):
     pass
 
 @dataclass
-class OutOfStock(AbstractEvent):
+class OutOfStock(Event):
     sku: str
+
+# класс события для создания партии 
+@dataclass
+class BatchCreated(Event):
+    ref: str
+    sku: str
+    qty: int
+    eta: Optional[date] = None
+
+@dataclass
+class AllocationRequired(Event):
+    orderid: str
+    sku: str
+    qty: int
+
+@dataclass
+class DeallocationRequired(Event):
+    orderid: str
+    sku: str
+    qty: int

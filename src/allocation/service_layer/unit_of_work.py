@@ -6,7 +6,7 @@ from sqlalchemy.orm.session import Session
 
 from allocation import config
 from allocation.adapters import repository
-from allocation.service_layer import messagebus
+
 
 # интерфейс для класса контекстного менеджера UoW
 class AbstractUnitOfWork(abc.ABC):
@@ -19,15 +19,14 @@ class AbstractUnitOfWork(abc.ABC):
     def __exit__(self, *args):
         self.rollback()
 
-    def publish_method(self):
+    def collect_new_events(self):
+        '''отслеживаем очередь событий'''
         for product in self.products.seen:
             while product.events:
-                event = product.events.pop(0)
-                messagebus.handle(event=event)
+                yield product.events.pop(0)
 
     def commit(self):        
         self._commit()
-        self.publish_events()
 
     @classmethod
     @abstractmethod
