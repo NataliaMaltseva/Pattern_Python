@@ -38,7 +38,7 @@ class Batch():
 
     @property
     def allocated_quantity(self) -> int:
-        return sum(line.qnt for line in self._allocations)
+        return sum(line.qty for line in self._allocations)
     
     @property
     def available_quantity(self) -> int:

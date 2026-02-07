@@ -16,7 +16,7 @@ class AbstractRepository(abc.ABC):
         raise NotImplementedError
     
     def get(self, sku) -> model.Product:
-        product = self._get(sku)
+        product = self._get(sku)        
         if product:
             self.seen.add(product)
         return product
