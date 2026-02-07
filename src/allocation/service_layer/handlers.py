@@ -27,16 +27,17 @@ def add_batch(event: events.BatchCreated,
         product = uow.products.get(sku=event.sku)
         # если такого товара нет
         if product is None:
+            # создаем новый товары
             product = model.Product(sku = event.sku, batches = [])
             # product - объект репозитория
             uow.products.add(product)
-        product.batches.append(model.Batch(ref=event.batchref, 
+        product.batches.append(model.Batch(ref=event.ref, 
                                            sku=event.sku, 
-                                           qty = event.quantity, 
+                                           qty = event.qty, 
                                            eta=event.eta))
         uow.commit()
 
-    return event.batchref
+    return event.ref
 
 def allocate(event: events.AllocationRequired,#датакласс события содержит все необходимые поля
              uow: unit_of_work.AbstractUnitOfWork) -> str:
@@ -80,4 +81,3 @@ def change_batch_quantity(
         product = uow.products.get_by_batchref(batchref = event.ref)
         product.change_batch_quantity(ref = event.ref, qty = event.qty)
         uow.commit()
-        

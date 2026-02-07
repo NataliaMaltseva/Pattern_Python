@@ -8,17 +8,18 @@ class AbstractRepository(abc.ABC):
         self.seen = set()# список объектов Product
 
     def add(self, product: model.Product):
-        self.seen.append(product)
-        self._add()
+        self._add(product)
+        self.seen.add(product)
 
     @abc.abstractmethod
-    def _add(self):
+    def _add(self, product: model.Product):
         raise NotImplementedError
     
     def get(self, sku) -> model.Product:
         product = self._get(sku)
         if product:
             self.seen.add(product)
+        return product
     
     def get_by_batchref(self, batchref) -> model.Product:
         product = self._get_by_batchref(batchref)
@@ -54,7 +55,7 @@ class TrackingRepository:
 
     def __init__(self, repo: AbstractRepository):
         self.seen = set() #type:Set(model.Product)
-        self.repo = repo
+        self._repo = repo
     
     def add(self, product: model.Product):
         self._repo.add(product)
