@@ -27,7 +27,7 @@ def add_batch(event: events.BatchCreated,
         product = uow.products.get(sku=event.sku)
         # если такого товара нет
         if product is None:
-            # создаем новый товары
+            # создаем новый товар
             product = model.Product(sku = event.sku, batches = [])
             # product - объект репозитория
             uow.products.add(product)
