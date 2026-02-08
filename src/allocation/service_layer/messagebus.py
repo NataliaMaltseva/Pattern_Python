@@ -46,11 +46,18 @@ def handle_event(
 ):
     for handler in EVENT_HANDLERS[type(event)]:
         try:
-            logger.debug('Обработка события %s обработчиком %s', event, handler)
-            handler(event,uow=uow)
-            queue.extend(uow.collect_new_events)
-        except Exception:
-            logger.exception('исключение при обработке соытия %s', event)
+            # Добавляем 3 попытки выполнить команду
+            for attempt in Retrying(
+                stop = stop_after_attempt(3),
+                wait = wait_exponential()
+            ):
+                with attempt:
+                    logger.debug('Обработка события %s обработчиком %s', event, handler)
+                    handler(event,uow=uow)
+                    queue.extend(uow.collect_new_events)
+        except RetryError as retry_failure:
+            logger.error('Не получилось обработать событие %s раз, отказ!', 
+                         retry_failure.last_attempt.attempt_number)
             continue
 
 def handle_command(
