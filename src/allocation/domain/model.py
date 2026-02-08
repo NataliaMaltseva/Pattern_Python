@@ -79,13 +79,6 @@ class Product():
             batch = next(b for b in sorted(self.batches) if b.can_allocate(line))
             batch.allocate(line)
             self.version_number+=1
-            self.events.append(
-                events.AllocationRequired(
-                    orderid=line.orderid,
-                    sku=line.sku,
-                    qty=line.qty
-                )
-            )
             return batch.reference
         except StopIteration:
             self.events.append(events.OutOfStock(sku=line.sku))
@@ -96,13 +89,6 @@ class Product():
         try:
             batch = next(b for b in sorted(self.batches) if line in b.available_allocations)
             batch.deallocate(line)
-            self.events.append(
-                events.DeallocationRequired(
-                    orderid=line.orderid,
-                    sku=line.sku,
-                    qty=line.qty
-                )
-            )
             return batch.reference
         except StopIteration:
             self.events.append(events.OutOfStock(sku=line.sku))

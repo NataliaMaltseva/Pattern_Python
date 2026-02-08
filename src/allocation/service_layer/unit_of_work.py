@@ -23,7 +23,6 @@ class AbstractUnitOfWork(abc.ABC):
         '''отслеживаем очередь событий'''
         for product in self.products.seen:
             while product.events:
-                #создаем генератор событий
                 yield product.events.pop(0)
 
     def commit(self):        
