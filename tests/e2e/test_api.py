@@ -1,7 +1,7 @@
 import pytest
 import requests
 
-import config
+from allocation import config
 from random_refs import random_batchref, random_orderid, random_sku, random_suffix
 
 @pytest.mark.usefixtures('restart_api')
