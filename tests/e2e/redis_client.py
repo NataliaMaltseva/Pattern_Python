@@ -13,6 +13,5 @@ def subscribe_to(channel):
     assert confirmation["type"] == "subscribe"
     return pubsub
 
-
 def publish_message(channel, message):
     r.publish(channel, json.dumps(message))
