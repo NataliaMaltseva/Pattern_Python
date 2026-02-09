@@ -6,6 +6,7 @@ from allocation.domain.model import Batch, OrderLine
 from allocation.service_layer import unit_of_work
 from allocation.domain import events
 from allocation.adapters import email
+from allocation.adapters import redis_eventpublisher
 
 
 class InvalidSku(Exception):
@@ -72,6 +73,11 @@ def send_out_of_stock_notification(
     email.send("send@made.com",
                f"Артикул {event.sku} нет в наличии")
 
+def send_out_of_stock_handler(sku: str):
+    email.send_mail(
+        'stock@mail.ru',
+        f"Нет в наличии такого товара с артикулом {sku}"
+        )
 
 def change_batch_quantity(
         event: events.BatchQuantityChanged, 
@@ -81,3 +87,9 @@ def change_batch_quantity(
         product = uow.products.get_by_batchref(batchref = event.ref)
         product.change_batch_quantity(ref = event.ref, qty = event.qty)
         uow.commit()
+
+def publish_allocated_event(
+        event: events.Allocated, uow: unit_of_work.AbstractUnitOfWork
+):
+    '''публикация в Redis'''
+    redis_eventpublisher.publish('line_allocated', event)

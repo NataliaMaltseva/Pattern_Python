@@ -1,3 +1,4 @@
+import logging
 from tenacity import Retrying, RetryError, stop_after_attempt, wait_exponential
 from typing import Union, List
 
@@ -7,13 +8,8 @@ from allocation.service_layer import unit_of_work
 from allocation.service_layer import handlers
 from allocation.domain import commands
 
+logger = logging.getLogger(name=__name__)
 Message = Union[commands.Command, events.Event]#или для типа 
-
-def send_out_of_stock_handler(sku: str):
-    email.send_mail(
-        'stock@mail.ru',
-        f"Нет в наличии такого товара с артикулом {sku}"
-        )
 
 def handle(
         message: Message,
@@ -88,13 +84,9 @@ def handle_command(
         raise
 
 EVENT_HANDLERS = {
-    events.OutOfStock: [send_out_of_stock_handler],
-    # events.AllocationRequired: [handlers.allocate],
-    # events.DeallocationRequired: [handlers.deallocate],
-    # events.BatchCreated: [handlers.add_batch],
-    # events.OutOfStock: [handlers.send_out_of_stock_notification],
-    # events.BatchQuantityChanged: [handlers.change_batch_quantity]    
-}
+    events.OutOfStock: [handlers.send_out_of_stock_handler],
+    events.Allocated: [handlers.publish_allocated_event],    
+}# тип: Dict[Type[events.Event], List[Callable]]
 
 COMMAND_HANDLERS = {
     commands.Allocate: handlers.allocate,
