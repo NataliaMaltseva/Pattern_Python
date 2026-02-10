@@ -22,7 +22,14 @@ def is_order_in_batches(line, batches):
 
 def add_batch(event: events.BatchCreated,
               uow: unit_of_work.AbstractUnitOfWork):
-    '''добавление партии в БД'''
+    """
+        UOW - управление репозиторием БД через контекстный менеджер
+        открываем сессию,
+        проверяем есть ли уже такой товар,
+        если нет - добавляем новый через uow.products.add, где объект репозитория связан с БД, метод add - добавляет новый товар,
+        в него добавляется список партий(одна в нашем случае),
+        commit фиксит изменения
+    """
     with uow:
         # получаем полностью все партии с указанным артикулом если они есть
         product = uow.products.get(sku=event.sku)
@@ -42,7 +49,23 @@ def add_batch(event: events.BatchCreated,
 
 def allocate(event: events.AllocationRequired,#датакласс события содержит все необходимые поля
              uow: unit_of_work.AbstractUnitOfWork) -> str:
-    '''заказ размещен'''
+    """
+    сервис записи заказа в БД. 
+    Включает в себя:
+    создание объекта заказа из примитив,
+    открытие сессии,
+
+    проверку существует ли такой товар, вызов исключения - если такого товара нет,
+    закрыть сессию
+
+
+    :param event: Description
+    :type event: events.AllocationRequired
+    :param uow: Description
+    :type uow: unit_of_work.AbstractUnitOfWork
+    :return: Description
+    :rtype: str
+    """
     line = OrderLine(orderid=event.orderid, sku = event.sku, qty = event.qty)
     with uow:
         # получаем все партии с указанным товаром
@@ -51,7 +74,7 @@ def allocate(event: events.AllocationRequired,#датакласс события
             raise InvalidSku(f"Invalid sku {line.sku}")
         batchref = products.allocate(line=line)
         uow.commit()
-    return batchref            
+    return batchref
 
 def deallocate(event: events.DeallocationRequired,
                uow: unit_of_work.AbstractUnitOfWork) -> str:

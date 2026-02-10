@@ -21,7 +21,10 @@ class Batch():
         self._allocations = set()
     
     def allocate(self, line: OrderLine):
-        '''размещение заказа'''
+        """метод только складывает данные 
+        о заказе (в виде объекта OrderLine)
+        во внутреннее свойство _allocation, остальное делает service_layer.
+        """
         if self.can_allocate(line):
             self._allocations.add(line)
 
@@ -74,7 +77,18 @@ class Product():
         self.events = []
 
     def allocate(self, line: OrderLine) -> str:
-        '''размещение заказа '''
+        """
+        Поиск партии для размещения заказа,
+        добавлении заказа в объект партии,
+        создание объекта события заказ размещен,
+        возврат ссылки на партию, где заказ размещен, либо события "нет такой партии" 
+        
+        :param self: Description
+        :param line: Description
+        :type line: OrderLine
+        :return: Description
+        :rtype: str
+        """
 
         try:
             batch = next(b for b in sorted(self.batches) if b.can_allocate(line))
@@ -92,7 +106,7 @@ class Product():
             return None
 
     def deallocate(self, line: OrderLine) -> str:
-        '''удаляем заказ из партии'''
+        '''удаляем заказ из объекта партии, в БД фиксируем изменения '''
         try:
             batch = next(b for b in sorted(self.batches) if line in b.available_allocations)
             batch.deallocate(line)

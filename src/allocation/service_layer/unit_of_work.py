@@ -6,7 +6,7 @@ from sqlalchemy.orm.session import Session
 
 from allocation import config
 from allocation.adapters import repository
-
+# отвечает за передачу для записи и чтения объектов в репозиторий
 
 # интерфейс для класса контекстного менеджера UoW
 class AbstractUnitOfWork(abc.ABC):
@@ -20,7 +20,7 @@ class AbstractUnitOfWork(abc.ABC):
         self.rollback()
 
     def collect_new_events(self):
-        '''отслеживаем очередь событий'''
+        '''формируем генератор событий'''
         for product in self.products.seen:
             while product.events:
                 yield product.events.pop(0)
@@ -58,11 +58,16 @@ class SqlAlchemyUnitOfWork(AbstractUnitOfWork):
     
     def __enter__(self):
         self.session = self.session_factory()
-        self.products = repository.TrackingRepository(
-            repo=repository.SqlAlchemyRepository(session=self.session))
+        self.products = repository.TrackingRepository(repo=repository.SqlAlchemyRepository(session=self.session))
         return super().__enter__()
     
     def commit(self):
+        '''
+        Фиксирует текущую транзакцию, отправляя все накопленные изменения (INSERT, UPDATE, DELETE) в базу данных
+        
+        :param self: Description
+        '''
+
         self.session.commit()
     
     def rollback(self):

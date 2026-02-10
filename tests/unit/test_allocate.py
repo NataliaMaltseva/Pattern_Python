@@ -52,3 +52,11 @@ def test_raises_out_of_stock_exception_if_cannot_allocate():
 
     with pytest.raises(OutOfStock, match = "SMALL-FORK"):
         allocate(OrderLine(orderId = "order_2", sku="SMALL-FORK", qnt=1), batches=[batch])
+
+def test_allocating_to_a_batch_reduces_available_quantity():
+    batch = Batch(ref="batch1", sku="SMALL-TABLE", qty=20, eta = date.today())
+    line = OrderLine(orderid = "order-ref", sku="SMALL-TABLE", qty =2)
+
+    batch.allocate(line)
+    assert batch.available_quantity == 18
+
