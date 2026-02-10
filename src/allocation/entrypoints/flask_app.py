@@ -17,15 +17,13 @@ app = Flask(__name__)
 
 @app.route("/allocate", method = ["POST"])
 def allocate_endpoint():
-    session = get_session()
-    repo = repository.SqlAlchemyRepository(session)
     try:
-        # создаем экземпляр события
+        # создаем экземпляр объекта события
         event = events.AllocationRequired(
             request.json["orderid"], request.json["sku"],
             request.json["qty"]
         )
-        # передаем его в шину сообщений
+        # передаем его в шину сообщений, которая запускает привязанный метод из handlers.
         results = messagebus.handle(event,
                                     unit_of_work.SqlAlchemyUnitOfWork())
         batchref = results.pop(0)
