@@ -47,3 +47,15 @@ def deallocate_endpoint():
         return jsonify({'message': str(e)}), 400
     
     return jsonify({'batchref': batchref}), 201
+
+@app.route("/allocations/<orderid>", method = ['GET'])
+def allocations_view_endpoint(orderid):
+    # работает с БД SqlAlchemy  через репозиторий 
+    # (открываем сессию, создаем объект репозитория, добавляем, обновляет данные в репозитории)
+    uow = unit_of_work.SqlAlchemyUnitOfWork()
+    # 
+    result = views.allocations(orderid, uow)
+    if not result:
+        return 'not found', 404
+    return jsonify(result), 200
+
