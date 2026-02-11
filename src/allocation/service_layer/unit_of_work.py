@@ -58,7 +58,9 @@ class SqlAlchemyUnitOfWork(AbstractUnitOfWork):
     
     def __enter__(self):
         self.session = self.session_factory()
-        self.products = repository.TrackingRepository(repo=repository.SqlAlchemyRepository(session=self.session))
+        #
+        self.products = repository.TrackingRepository(
+                                                    repo=repository.SqlAlchemyRepository(session=self.session))
         return super().__enter__()
     
     def commit(self):
