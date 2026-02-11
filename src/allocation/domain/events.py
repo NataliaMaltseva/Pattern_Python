@@ -42,3 +42,10 @@ class DeallocationRequired(Event):
 class BatchQuantityChanged(Event):
     ref: str 
     qty: int
+
+
+@dataclass
+class Deallocated:
+    orderid: str
+    sku: str
+    qty: int

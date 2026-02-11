@@ -116,3 +116,26 @@ def publish_allocated_event(
 ):
     '''публикация в Redis'''
     redis_eventpublisher.publish('line_allocated', event)
+
+def add_allocation_to_read_model(
+        event: events.Allocated, 
+        uow: unit_of_work.SqlAlchemyUnitOfWork
+):
+    """обработчик для таблицы представления"""
+    with uow:
+        uow.session.execute(
+            'INSERT INTO allocations_view (orderid, sku, batchref)'
+            'VALUES (:orderid, :sku, :batchref)',
+            dict(orderid = event.orderid, sku = event.sku, batchref = event.batchref)
+        )
+        uow.commit()
+
+def remove_allocations_from_read_model(
+        event: events.Deallocated,
+        uow: unit_of_work.SqlAlchemyUnitOfWork
+):
+    with uow:
+        uow.session.execute(
+            'DELETE FROM allocations_view '
+            'WHERE orderid = :orderid AND sku=:sku',
+        )
