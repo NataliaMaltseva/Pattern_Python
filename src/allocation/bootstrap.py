@@ -1,0 +1,51 @@
+from allocation.adapters import email
+from allocation.adapters import redis_eventpublisher
+from allocation.adapters import orm
+from allocation.service_layer import unit_of_work
+from allocation.service_layer import messagebus
+
+# внедрение зависимостей и начальная инициализация
+def bootstrap(
+        start_orm: bool = True,
+        uow: unit_of_work.AbstractUnitOfWork = unit_of_work.SqlAlchemyUnitOfWork(),
+        send_email: callable = email.send,
+        publish: callable = redis_eventpublisher.publish
+) -> messagebus.MessageBus:
+    
+    # инициализация которую нужно выполнить один раз, при запуске приложения
+    if start_orm:
+        orm.start_mappers()
+    
+    dependencies = {'uow': uow, 'send_email': send_email, 'publisher': publish}
+    # создадим внедренные попарные сопоставления обработчиков с помощью функции injected_dependencies
+    injected_event_handlers = {
+        event_type: [
+            injected_dependencies(handler, dependencies) for handler in event_handlers
+        ]
+        for event_type, event_handlers in handlers.EVENT_HANDLERS.items()
+    }
+
+    injected_command_handlers = {
+        command_type: injected_dependencies(handler, dependencies)
+        for command_type, handler in handlers.COMMAND_HANDLERS.items()
+    }
+
+    # возвращается настроенная и дополненная шина сообщений
+    return messagebus.MessageBus(
+        uow = uow,
+        event_handlers = injected_event_handlers,
+        command_handlers = injected_command_handlers,
+    )
+
+def inject_dependencies(handler, dependencies):
+    # проверяем аргументы обработчика событий.команд
+    params = inspect.signature(handler).parameters
+    deps = {
+        name: dependency
+        #Сопоставляем их по имени с нашими зависимостями
+        for name, dependency in dependencies.items() 
+        if name in params
+    }
+    # внедряем их как именновые аргументы, чтобы произвести частично примененную функцию
+    return lambda message: handler(message, **deps)
+

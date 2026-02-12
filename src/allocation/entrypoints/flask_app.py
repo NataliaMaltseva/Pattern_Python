@@ -8,6 +8,7 @@ from src.allocation.adapters import orm
 from src.allocation.adapters import repository
 from allocation.domain import events
 from allocation.service_layer import messagebus, unit_of_work
+from allocation import views
 
 import allocation.service_layer.handlers as handlers
 
