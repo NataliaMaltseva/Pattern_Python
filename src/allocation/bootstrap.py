@@ -1,8 +1,10 @@
+import inspect
+from typing import Callable
+
 from allocation.adapters import email
-from allocation.adapters import redis_eventpublisher
-from allocation.adapters import orm
+from allocation.adapters import orm, redis_eventpublisher
 from allocation.service_layer import unit_of_work
-from allocation.service_layer import messagebus
+from allocation.service_layer import handlers, messagebus, unit_of_work
 
 # внедрение зависимостей и начальная инициализация
 def bootstrap(
@@ -20,13 +22,13 @@ def bootstrap(
     # создадим внедренные попарные сопоставления обработчиков с помощью функции injected_dependencies
     injected_event_handlers = {
         event_type: [
-            injected_dependencies(handler, dependencies) for handler in event_handlers
+            inject_dependencies(handler, dependencies) for handler in event_handlers
         ]
         for event_type, event_handlers in handlers.EVENT_HANDLERS.items()
     }
 
     injected_command_handlers = {
-        command_type: injected_dependencies(handler, dependencies)
+        command_type: inject_dependencies(handler, dependencies)
         for command_type, handler in handlers.COMMAND_HANDLERS.items()
     }
 
