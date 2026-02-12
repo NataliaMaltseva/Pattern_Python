@@ -6,6 +6,7 @@ from allocation.domain import model
 from allocation.service_layer import handlers, unit_of_work
 from allocation.service_layer import messagebus
 from allocation.domain import events
+from allocation import views, bootstrap
 
 class FakeRepository(repository.AbstractRepository):
     def __init__(self, products):
@@ -138,3 +139,12 @@ class TestChangeBatchQuantity:
         assert batch1.available_quantity == 5
         # и 20 будет повторно размещено в следующей партии
         assert batch2.available_quantity == 30
+
+def bootstrap_test_app():
+    return bootstrap.bootstrap(
+        start_orm=False,#orm для теста не запускаем
+        uow = FakeUnitOfWork(),#создаем поддельный UoW
+        send_email=lambda *args: None,
+        publish=lambda *args: None,
+
+    )
