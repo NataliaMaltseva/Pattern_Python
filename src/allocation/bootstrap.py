@@ -1,6 +1,7 @@
 import inspect
 
-from allocation.adapters import orm, redis_eventpublisher
+from allocation.adapters import eventpublisher, orm
+from allocation.adapters.eventpublisher import RedisPublisher
 from allocation.service_layer import unit_of_work
 from allocation.adapters.notifications import AbstractNotifications, EmailNotifications
 from allocation.service_layer import messagebus, handlers
@@ -10,7 +11,7 @@ def bootstrap(
         start_orm: bool = True,
         uow: unit_of_work.AbstractUnitOfWork = unit_of_work.SqlAlchemyUnitOfWork(),
         notifications: AbstractNotifications = EmailNotifications(),
-        publish: callable = redis_eventpublisher.publish
+        publish: callable = RedisPublisher().publish
 ) -> messagebus.MessageBus:
     
     # инициализация которую нужно выполнить один раз, при запуске приложения
