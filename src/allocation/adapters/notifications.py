@@ -1,6 +1,9 @@
 import abc
 import smtplib
 
+DEFAULT_HOST = 'localhost'
+DEFAULT_PORT = '127'
+
 
 class AbstractNotifications(abc.ABC):
     """

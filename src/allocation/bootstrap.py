@@ -1,7 +1,5 @@
 import inspect
-from typing import Callable
 
-from allocation.adapters import email
 from allocation.adapters import orm, redis_eventpublisher
 from allocation.service_layer import unit_of_work
 from allocation.adapters.notifications import AbstractNotifications, EmailNotifications
