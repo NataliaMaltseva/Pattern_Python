@@ -27,7 +27,7 @@ def add_batch():
 
     return 'OK', 201
 
-@app_route("/allocate", method=["POST"])
+@app.route("/allocate", method=["POST"])
 def allocate_endpoint():
     try:
         cmd = commands.Allocate(

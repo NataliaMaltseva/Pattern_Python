@@ -18,8 +18,9 @@ def bootstrap(
     if start_orm:
         orm.start_mappers()
     
+    # параметры/зависимости, которые подставляются на этапе инициализации
     dependencies = {'uow': uow, 'send_email': send_email, 'publisher': publish}
-    # создадим внедренные попарные сопоставления обработчиков с помощью функции injected_dependencies
+    # создадим внедренные попарные сопоставления обработчиков с помощью функции injected_dependencies с частично подставленными зависимостями
     injected_event_handlers = {
         event_type: [
             inject_dependencies(handler, dependencies) for handler in event_handlers
@@ -40,7 +41,11 @@ def bootstrap(
     )
 
 def inject_dependencies(handler, dependencies):
-    # проверяем аргументы обработчика событий.команд
+    """
+        handler - функция обработки/методы класса
+        dependencies - 
+    """
+    # проверяем аргументы обработчика событий/команд
     params = inspect.signature(handler).parameters
     deps = {
         name: dependency
@@ -49,5 +54,8 @@ def inject_dependencies(handler, dependencies):
         if name in params
     }
     # внедряем их как именновые аргументы, чтобы произвести частично примененную функцию
+    # message - event.Event
+    # **deps - dict of keyword arguments
+
     return lambda message: handler(message, **deps)
 

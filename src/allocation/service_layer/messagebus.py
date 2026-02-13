@@ -50,7 +50,7 @@ class MessageBus:
         logger.debug('handling command %s', command)
         try:
             handler = self.command_handlers[type(command)]
-            # предполагаем что обработчики уже имеют зависимость uow
+            # предполагаем что обработчики уже имеют зависимость uow, нужно подставить event
             handler(command)
             self.queue.extend(self.uow.collect_new_events())
         except Exception:
