@@ -4,13 +4,14 @@ from typing import Callable
 from allocation.adapters import email
 from allocation.adapters import orm, redis_eventpublisher
 from allocation.service_layer import unit_of_work
-from allocation.service_layer import handlers, messagebus, unit_of_work
+from allocation.adapters.notifications import AbstractNotifications, EmailNotifications
+from allocation.service_layer import messagebus, handlers
 
 # внедрение зависимостей и начальная инициализация
 def bootstrap(
         start_orm: bool = True,
         uow: unit_of_work.AbstractUnitOfWork = unit_of_work.SqlAlchemyUnitOfWork(),
-        send_email: callable = email.send,
+        notifications: AbstractNotifications = EmailNotifications(),
         publish: callable = redis_eventpublisher.publish
 ) -> messagebus.MessageBus:
     
@@ -19,7 +20,7 @@ def bootstrap(
         orm.start_mappers()
     
     # параметры/зависимости, которые подставляются на этапе инициализации
-    dependencies = {'uow': uow, 'send_email': send_email, 'publisher': publish}
+    dependencies = {'uow': uow, 'send_email': notifications.send_email, 'publisher': publish}
     # создадим внедренные попарные сопоставления обработчиков с помощью функции injected_dependencies с частично подставленными зависимостями
     injected_event_handlers = {
         event_type: [
